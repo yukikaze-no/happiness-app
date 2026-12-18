@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<title>幸福度管理 — PWAプロトタイプ</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{
+    --bg:#0b1020; --card:#151b31; --card2:#1b2340; --line:#27315a;
+    --text:#eef1ff; --muted:#9aa6cc; --accent:#6ea8fe; --good:#3ddc97;
+    --warn:#ffc857; --bad:#ff6b81; --radius:18px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent}
+  body{background:var(--bg); color:var(--text); font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;
+       max-width:480px; margin:0 auto; padding:16px 16px 96px; min-height:100dvh}
+  header{display:flex; justify-content:space-between; align-items:center; margin:4px 0 14px}
+  header h1{font-size:19px; letter-spacing:.04em}
+  header .date{color:var(--muted); font-size:12px}
+  .seg{display:flex; background:var(--card); border:1px solid var(--line); border-radius:999px; padding:4px; margin-bottom:16px}
+  .seg button{flex:1; border:0; background:transparent; color:var(--muted); font-size:14px; font-weight:600;
+              padding:9px 0; border-radius:999px; cursor:pointer; transition:.2s}
+  .seg button.on{background:var(--accent); color:#08122b}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:16px; margin-bottom:14px}
+  .hero{display:flex; align-items:center; gap:18px}
+  .ring{position:relative; width:112px; height:112px; flex:none}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .num{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center}
+  .ring .num b{font-size:34px; line-height:1}
+  .ring .num span{font-size:11px; color:var(--muted); margin-top:3px}
+  .hero .side p{color:var(--muted); font-size:13px; line-height:1.6}
+  .hero .side b{color:var(--text)}
+  .action{border-left:4px solid var(--accent); background:var(--card2)}
+  .action small{color:var(--accent); font-weight:700; letter-spacing:.08em}
+  .action p{font-size:16px; font-weight:700; margin-top:5px; line-height:1.5}
+  .action .why{color:var(--muted); font-size:12.5px; font-weight:400; margin-top:4px}
+  h2{font-size:14px; color:var(--muted); letter-spacing:.08em; margin:18px 2px 10px}
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  .dom{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:14px; position:relative}
+  .dom .name{font-size:13px; color:var(--muted); display:flex; align-items:center; gap:6px}
+  .dot{width:9px; height:9px; border-radius:50%; flex:none}
+  .dom .val{font-size:23px; font-weight:800; margin:7px 0 2px}
+  .dom .val small{font-size:12px; color:var(--muted); font-weight:600}
+  .dom .note{font-size:11.5px; color:var(--muted); line-height:1.5}
+  .dom.locked{opacity:.55}
+  .dom .lock{position:absolute; top:12px; right:12px; font-size:11px; color:var(--muted);
+             border:1px solid var(--line); border-radius:999px; padding:2px 8px}
+  .bar{height:8px; background:#0d1330; border-radius:99px; overflow:hidden; margin-top:10px}
+  .bar i{display:block; height:100%; background:linear-gradient(90deg,var(--accent),var(--good)); border-radius:99px; transition:width .5s}
+  .photo-btn{display:flex; align-items:center; gap:14px; width:100%; text-align:left; cursor:pointer;
+             background:linear-gradient(135deg,#1d2a55,#16203f); color:var(--text);
+             border:1.5px dashed #3d529c; border-radius:var(--radius); padding:18px; font-size:15px}
+  .photo-btn .cam{font-size:30px}
+  .photo-btn small{display:block; color:var(--muted); font-size:12px; margin-top:3px; font-weight:400}
+  .photo-btn b{font-size:16px}
+  #preview{display:none; width:100%; border-radius:var(--radius); margin-top:12px}
+  .ledger li{display:flex; justify-content:space-between; gap:10px; padding:9px 0; border-bottom:1px solid var(--line);
+             font-size:13.5px; list-style:none}
+  .ledger li:last-child{border-bottom:0}
+  .ledger .minus{color:var(--bad); font-weight:700; flex:none}
+  .ledger .fix{color:var(--muted); font-size:12px; display:block; margin-top:2px}
+  .unlock{text-align:center; color:var(--muted); font-size:13px; line-height:1.7}
+  .unlock b{color:var(--warn)}
+  .hidden{display:none !important}
+  footer{position:fixed; left:50%; transform:translateX(-50%); bottom:0; width:min(480px,100%);
+         background:rgba(11,16,32,.92); backdrop-filter:blur(8px); border-top:1px solid var(--line);
+         display:flex; padding:10px 8px calc(10px + env(safe-area-inset-bottom))}
+  footer button{flex:1; background:none; border:0; color:var(--muted); font-size:11px; cursor:pointer}
+  footer button span{display:block; font-size:20px; margin-bottom:2px}
+  footer button.on{color:var(--accent)}
+  .toast{position:fixed; left:50%; bottom:96px; transform:translateX(-50%) translateY(20px); opacity:0;
+         background:var(--good); color:#06281a; font-weight:700; padding:12px 20px; border-radius:999px;
+         transition:.3s; pointer-events:none; font-size:14px; white-space:nowrap}
+  .toast.show{opacity:1; transform:translateX(-50%)}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>幸福度管理</h1>
+  <div class="date" id="today"></div>
+</header>
+
+<!-- レイヤー切替: 要件定義書 Lv1-2=初心者 / Lv3-5=中級 / Lv6-7=上級 -->
+<div class="seg" role="tablist" aria-label="レイヤー切替">
+  <button data-layer="beginner" class="on">初心者</button>
+  <button data-layer="middle">中級</button>
+  <button data-layer="expert">上級</button>
+</div>
+
+<!-- ホーム: 総合スコア（中級以上で表示。初心者は連続記録のみ） -->
+<section class="card hero" data-min="middle">
+  <div class="ring">
+    <svg width="112" height="112" viewBox="0 0 112 112">
+      <circle cx="56" cy="56" r="48" fill="none" stroke="#232c52" stroke-width="10"/>
+      <circle cx="56" cy="56" r="48" fill="none" stroke="#3ddc97" stroke-width="10" stroke-linecap="round"
+              stroke-dasharray="301.6" stroke-dashoffset="66"/>
+    </svg>
+    <div class="num"><b>78</b><span>総合スコア</span></div>
+  </div>
+  <div class="side">
+    <p>状態：<b>おおむね良好</b></p>
+    <p>赤いドメインは隠さない。<br>一番弱いところから1つだけ直す。</p>
+  </div>
+</section>
+
+<section class="card hero" data-only="beginner">
+  <div class="ring">
+    <svg width="112" height="112" viewBox="0 0 112 112">
+      <circle cx="56" cy="56" r="48" fill="none" stroke="#232c52" stroke-width="10"/>
+      <circle cx="56" cy="56" r="48" fill="none" stroke="#6ea8fe" stroke-width="10" stroke-linecap="round"
+              stroke-dasharray="301.6" stroke-dashoffset="190"/>
+    </svg>
+    <div class="num"><b>5</b><span>日 記録中</span></div>
+  </div>
+  <div class="side">
+    <p>まずは<b>写真を貼るだけ</b>でOK。</p>
+    <p>裏側では全部計算してるよ。<br>慣れたら少しずつ見えるようになる。</p>
+  </div>
+</section>
+
+<!-- 今日の1アクション -->
+<section class="card action">
+  <small>今日の1アクション</small>
+  <p id="actionText">夕食にタンパク質をあと20g足そう</p>
+  <p class="why" id="actionWhy">今日はまだ目標に届いてない。ヨーグルト＋プロテインでちょうどいい。</p>
+</section>
+
+<!-- 食事記録の入口 -->
+<h2>食事を記録</h2>
+<button class="photo-btn" id="photoBtn">
+  <span class="cam">📷</span>
+  <span><b>食事の写真を撮る／選ぶ</b><small>貼るだけで記録完了。解析は裏側でやるよ（プロトタイプではモック）</small></span>
+</button>
+<input type="file" id="photoInput" accept="image/*" capture="environment" hidden>
+<img id="preview" alt="食事写真プレビュー">
+
+<!-- 初心者: タンパク質だけ（Lv2） -->
+<section class="card" data-only="beginner" style="margin-top:14px">
+  <div style="display:flex;justify-content:space-between;font-size:14px">
+    <span>今日のタンパク質</span><b>98g / 目標130g</b>
+  </div>
+  <div class="bar"><i style="width:75%"></i></div>
+  <p style="color:var(--muted);font-size:12.5px;margin-top:8px">目標まであと32g。見るのはこれだけでいい。</p>
+</section>
+
+<!-- 中級: スコアと減点台帳（Lv3） -->
+<div data-min="middle">
+  <h2>食事スコア 72 — 減点の理由</h2>
+  <section class="card">
+    <ul class="ledger">
+      <li><span>塩分が多め（7日平均で判定）<span class="fix">改善：汁物は具だけ食べる</span></span><span class="minus">−12</span></li>
+      <li><span>脂質オーバー（揚げ物中心で質も重い）<span class="fix">改善：青魚かナッツに替えると減点半分</span></span><span class="minus">−10</span></li>
+      <li><span>食物繊維不足<span class="fix">改善：オクラかもずくを1品</span></span><span class="minus">−6</span></li>
+    </ul>
+    <p style="color:var(--muted);font-size:12px;margin-top:10px">減点合計28 ＝ 100 − 72。点数には必ず理由がある。</p>
+  </section>
+</div>
+
+<!-- 6ドメイン（総合評価） -->
+<h2>6つのドメイン</h2>
+<div class="grid" id="domains"></div>
+
+<!-- 解禁までの進捗 -->
+<section class="card unlock" style="margin-top:14px" id="unlockCard"></section>
+
+<footer>
+  <button class="on"><span>🏠</span>ホーム</button>
+  <button id="navPhoto"><span>📷</span>記録</button>
+  <button><span>📈</span>推移</button>
+  <button><span>⚙️</span>設定</button>
+</footer>
+
+<div class="toast" id="toast">記録できました 👏</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+$("#today").textContent = new Date().toLocaleDateString("ja-JP",
+  {month:"long", day:"numeric", weekday:"short"});
+
+// サンプルデータ（実在の個人データではない）
+const DOMAINS = [
+  {name:"食事",   icon:"🍚", val:"72", unit:"点",     note:"タンパク質98g／塩分は7日平均で注意", st:"warn", min:"beginner"},
+  {name:"日記",   icon:"📔", val:"記録済", unit:"",   note:"今日の要約ができてる",               st:"good", min:"middle"},
+  {name:"筋トレ", icon:"💪", val:"週3", unit:"回",     note:"次回は明後日。漸進的に+1回から",     st:"good", min:"middle"},
+  {name:"資産",   icon:"💰", val:"B+", unit:"評価",    note:"現金は目標圏。固定費の漏れ点検中",   st:"warn", min:"expert"},
+  {name:"環境",   icon:"🌡️", val:"780", unit:"ppm",  note:"寝室CO2。換気で下がる",              st:"warn", min:"expert"},
+  {name:"健康",   icon:"❤️", val:"80", unit:"点",     note:"睡眠が土台。短い週は無理しない",     st:"good", min:"expert"},
+];
+const ORDER = {beginner:0, middle:1, expert:2};
+const UNLOCK = {
+  beginner:"あと<b>2日</b>記録すると「スコアと減点の理由」が解禁されるよ",
+  middle:"あと<b>9日</b>記録＋ガジェット連携で「睡眠・環境・総合評価」が解禁されるよ",
+  expert:"<b>コンプリート表示</b>。全ドメインが見えてる状態だよ",
+};
+const ACTIONS = {
+  beginner:["夕食の写真を1枚撮ろう","それだけで今日は合格。習慣が先、数字は後。"],
+  middle:["夕食にタンパク質をあと20g足そう","今日はまだ目標に届いてない。ヨーグルト＋プロテインでちょうどいい。"],
+  expert:["寝る前に5分換気しよう","寝室CO2が上がり気味。睡眠の質に直結する。"],
+};
+
+function render(layer){
+  const lv = ORDER[layer];
+  $$("[data-min]").forEach(el => el.classList.toggle("hidden", lv < ORDER[el.dataset.min]));
+  $$("[data-only]").forEach(el => el.classList.toggle("hidden", el.dataset.only !== layer));
+  $("#domains").innerHTML = DOMAINS.map(d => {
+    const locked = lv < ORDER[d.min];
+    const color = {good:"var(--good)", warn:"var(--warn)", bad:"var(--bad)"}[d.st];
+    return `<div class="dom ${locked ? "locked" : ""}">
+      ${locked ? `<span class="lock">🔒 ${d.min === "middle" ? "中級" : "上級"}で解禁</span>` : ""}
+      <div class="name"><span class="dot" style="background:${locked ? "var(--muted)" : color}"></span>${d.icon} ${d.name}</div>
+      <div class="val">${locked ? "—" : d.val}<small> ${locked ? "" : d.unit}</small></div>
+      <div class="note">${locked ? "裏側では記録・計算中。解禁の日にまとめて見える。" : d.note}</div>
+    </div>`;
+  }).join("");
+  $("#unlockCard").innerHTML = UNLOCK[layer];
+  [$("#actionText").textContent, $("#actionWhy").textContent] = ACTIONS[layer];
+  $$(".seg button").forEach(b => b.classList.toggle("on", b.dataset.layer === layer));
+}
+$$(".seg button").forEach(b => b.onclick = () => render(b.dataset.layer));
+render("beginner");
+
+// 写真記録（モック: ローカルプレビューのみ、送信しない）
+const input = $("#photoInput");
+$("#photoBtn").onclick = () => input.click();
+$("#navPhoto").onclick = () => input.click();
+input.onchange = () => {
+  const f = input.files[0]; if (!f) return;
+  const img = $("#preview");
+  img.src = URL.createObjectURL(f); img.style.display = "block";
+  const t = $("#toast"); t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2600);
+};
+
+// PWA: Service Worker登録
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
