@@ -1,0 +1,32 @@
+{
+  "background_color": "#0b1020",
+  "description": "食事・日記・筋トレ・資産・環境・健康を段階解禁で管理する幸福度ツール（プロトタイプ）",
+  "display": "standalone",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "lang": "ja",
+  "name": "幸福度管理",
+  "orientation": "portrait",
+  "scope": "./",
+  "short_name": "幸福度",
+  "start_url": "./index.html",
+  "theme_color": "#0b1020"
+}
